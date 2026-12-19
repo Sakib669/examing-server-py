@@ -18,10 +18,24 @@ from app.models.report import QuestionReport
 from app.models.subject import Chapter, Subject
 
 
+_dummy_password_hash: str | None = None
+
+
+async def _unknown_user_password_check(password: str) -> bool:
+    global _dummy_password_hash
+    if _dummy_password_hash is None:
+        _dummy_password_hash = await hash_password("examing-dummy-password")
+    return await verify_password(_dummy_password_hash, password)
+
+
 async def login_admin(db: AsyncSession, input_data: dict, request) -> tuple[str, dict]:
     email = input_data["email"].strip().lower()
     user = await db.scalar(select(AdminUser).where(AdminUser.email == email))
-    password_ok = await verify_password(user.password_hash, input_data["password"]) if user else False
+    password_ok = (
+        await verify_password(user.password_hash, input_data["password"])
+        if user
+        else await _unknown_user_password_check(input_data["password"])
+    )
     if user is None or not password_ok:
         await write_audit_log(
             db,
