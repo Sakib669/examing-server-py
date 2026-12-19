@@ -13,6 +13,9 @@ __pycache__/
 # local test PDFs
 local-pdfs/
 
+# uploaded media staging (local mode)
+/public/uploads/
+
 # logs & misc
 *.log
 .DS_Store
