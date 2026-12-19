@@ -63,7 +63,9 @@ async def main() -> None:
                 result = await source.execute(select(table))
                 rows = [dict(row._mapping) for row in result]
                 if rows:
-                    await target.execute(table.insert(), rows)
+                    chunk_size = max(1, min(1500, 30000 // max(1, len(table.c))))
+                    for i in range(0, len(rows), chunk_size):
+                        await target.execute(table.insert(), rows[i : i + chunk_size])
                 print(f"{name}: {len(rows)} rows")
 
             for name in TABLE_ORDER:
