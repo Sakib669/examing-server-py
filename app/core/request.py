@@ -7,16 +7,27 @@ from app.core.errors import ApiError
 from app.core.security import safe_equal
 
 
+def _peer_host(request: Request) -> str | None:
+    client = request.client
+    if client is None or not client.host:
+        return None
+    return client.host
+
+
 def get_client_ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        first = forwarded.split(",")[0].strip()
-        if first:
-            return first
-    real_ip = request.headers.get("x-real-ip")
-    if real_ip and real_ip.strip():
-        return real_ip.strip()
-    return "unknown"
+    # ponytail: trust X-Forwarded-For only from loopback (Next on this machine, or
+    # the local verify script). A remote caller cannot pick their rate-limit key.
+    # If Next and this API are on different hosts, every proxied user shares the
+    # TCP peer until a proxy secret is added.
+    peer = _peer_host(request)
+    if peer in {"127.0.0.1", "::1", "localhost"}:
+        forwarded = request.headers.get("x-forwarded-for")
+        if forwarded:
+            first = forwarded.split(",")[0].strip()
+            if first:
+                return first[:200]
+        return peer
+    return peer or "unknown"
 
 
 def get_approx_location(request: Request) -> str | None:
