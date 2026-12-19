@@ -169,6 +169,14 @@ async def paper_publish(paper_id: str, request: Request, db: AsyncSession = Depe
 
 
 # --- questions ---
+@router.get("/questions/{question_id}")
+async def question_get(question_id: str, request: Request, db: AsyncSession = Depends(get_db)):
+    await admin_auth.require_admin(request, db, "read")
+    qid = parse_positive_int(question_id, "INVALID_QUESTION_ID", "Question")
+    question = await admin_service.get_question_for_admin(db, qid)
+    return _ok({"question": question}, {"Cache-Control": "no-store"})
+
+
 @router.patch("/questions/{question_id}")
 async def question_update(question_id: str, request: Request, db: AsyncSession = Depends(get_db)):
     actor = await admin_auth.require_admin(request, db, "write")

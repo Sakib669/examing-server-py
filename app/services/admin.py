@@ -13,6 +13,7 @@ from app.core.redis import get_redis
 from app.core.security import hash_password, verify_password
 from app.models.admin import AdminAuditLog, AdminUser
 from app.models.exam import ExamPaper, ExamSection, ExamSectionGroup
+from app.models.institution import Institution
 from app.models.question import Question, QuestionRevision, QuestionSolution
 from app.models.report import QuestionReport
 from app.models.subject import Chapter, Subject
@@ -212,6 +213,54 @@ def _question_view(question: Question) -> dict:
             for solution in sorted(question.solutions, key=lambda item: item.sort_order or 0)
         ],
     }
+
+
+async def get_question_for_admin(db: AsyncSession, question_id: int) -> dict:
+    question = await db.scalar(
+        select(Question)
+        .options(selectinload(Question.solutions))
+        .where(Question.id == question_id)
+    )
+    if question is None:
+        raise ApiError(404, "QUESTION_NOT_FOUND", "Question was not found")
+
+    subject = await db.get(Subject, question.subject_id)
+    section = await db.get(ExamSection, question.section_id)
+    group = await db.get(ExamSectionGroup, section.group_id) if section is not None else None
+    paper = await db.get(ExamPaper, group.paper_id) if group is not None else None
+    institution = await db.get(Institution, paper.institution_id) if paper is not None else None
+    chapters = (
+        await db.scalars(
+            select(Chapter)
+            .where(Chapter.subject_id == question.subject_id)
+            .order_by(Chapter.order_no.asc())
+        )
+    ).all()
+
+    data = _question_view(question)
+    data["subject"] = {"id": subject.id, "nameBn": subject.name_bn} if subject else None
+    data["section"] = (
+        {
+            "titleBn": section.title_bn,
+            "group": {
+                "paperId": group.paper_id if group else None,
+                "paper": {
+                    "unitOrGroup": paper.unit_or_group,
+                    "sessionLabel": paper.session_label,
+                    "institution": {"nameBn": institution.name_bn} if institution else None,
+                }
+                if paper
+                else None,
+            },
+        }
+        if section
+        else None
+    )
+    data["chapters"] = [
+        {"id": chapter.id, "nameBn": chapter.name_bn, "orderNo": chapter.order_no}
+        for chapter in chapters
+    ]
+    return data
 
 
 async def update_question(
