@@ -1,0 +1,18 @@
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# env files (keep template only)
+.env
+.env.*
+!.env.example
+
+# local test PDFs
+local-pdfs/
+
+# logs & misc
+*.log
+.DS_Store
