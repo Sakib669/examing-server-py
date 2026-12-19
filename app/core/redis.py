@@ -100,7 +100,8 @@ class LocalRedisAdapter(RedisAdapter):
         return int(await self._client.pfcount(key))
 
     async def ping(self) -> str:
-        return str(await self._client.ping())
+        result = await self._client.ping()
+        return "PONG" if result else str(result)
 
 
 class UpstashRedisAdapter(RedisAdapter):
