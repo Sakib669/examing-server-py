@@ -28,7 +28,9 @@ ADMIN_EMAIL="admin@example.local" ADMIN_PASSWORD="change-me-8plus" ADMIN_NAME="S
 - Admin: `POST /api/v1/admin/auth/login`, `POST /api/v1/admin/auth/logout`, `GET /api/v1/admin/auth/me`, `GET/POST/PATCH /api/v1/admin/team`, `GET /api/v1/admin/audit-logs`, `GET/POST /api/v1/admin/media`, `GET/POST /api/v1/admin/imports`, `GET /api/v1/admin/papers`, `PATCH /api/v1/admin/papers/{id}/publish`, `PATCH /api/v1/admin/questions/{id}`, `GET /api/v1/admin/reports`, `PATCH /api/v1/admin/reports/{id}`
 - Cron (`Authorization: Bearer <CRON_SECRET>` or `x-cron-secret`): `GET /api/v1/cron/cleanup-orphans`, `GET /api/v1/cron/flush-daily-stats`
 
-Uploaded media in local mode is written to `public/uploads/` (gitignored) and served at `/uploads/...`; `CDN_UPLOAD_TOKEN` + `CDN_BASE_URL` switch to CDN upload.
+Uploaded media in local mode is written to `public/uploads/` (gitignored) and served at `/uploads/...`; `CDN_UPLOAD_TOKEN` + `CDN_BASE_URL` switch to CDN upload. Images over 16 million pixels are rejected.
+
+Rate-limit and visitor identity use the TCP peer. `X-Forwarded-For` is trusted only when that peer is loopback (the Next server on this machine, or `verify_wave4.py`). A remote client cannot choose their own key. If Next and this API run on different machines, proxied users share the Next host's address until a proxy secret exists. Unknown admin emails still run Argon2.
 
 ## Verification
 
