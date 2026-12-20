@@ -18,6 +18,7 @@ from app.services.stats import increment_exams_completed
 
 ACADEMIC_GROUPS = ("SCIENCE", "HUMANITIES", "BUSINESS_STUDIES", "INTERDISCIPLINARY")
 CANDIDATE_TYPES = ("FIRST_TIMER", "SECOND_TIMER", "ADMITTED_SECOND_TIMER")
+NO_SECOND_TIMER_SLUGS = frozenset({"du", "buet", "ruet", "kuet", "cuet", "ckruet", "jnu"})
 
 
 def decimal_to_thousandths(value: Any) -> int:
@@ -110,6 +111,12 @@ async def start_attempt(db: AsyncSession, paper_id: int, input_data: dict) -> di
     target_groups = list(paper.target_groups or [])
     applicant_stream = requested_stream or (target_groups[0] if target_groups else "SCIENCE")
     candidate_type = input_data.get("candidateType") or "FIRST_TIMER"
+    if paper.institution.slug in NO_SECOND_TIMER_SLUGS and candidate_type != "FIRST_TIMER":
+        raise ApiError(
+            400,
+            "SECOND_TIMER_NOT_ALLOWED",
+            "এই বিশ্ববিদ্যালয়ে দ্বিতীয়বার পরীক্ষা দেওয়ার সুযোগ নেই।",
+        )
 
     visible_groups = [
         group
